@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Vyshu AI — Autonomous Android Virtual Room Launcher</title>
+  <link rel="icon" type="image/png" href="/assets/images/vyshu_logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060914;
+      color: #e2e8f0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    #webgl-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* -------------------------------------------------------------
+       AUTHENTIC ANDROID PHONE OS INTERFACE (Her Virtual Room IS Your Phone)
+       Matching User's Reference Screenshot Exactly
+       ------------------------------------------------------------- */
+    .android-phone-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 14px 12px;
+      overflow: hidden;
+    }
+    .hud-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      flex-shrink: 0;
+      margin-top: auto;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
+    @media (max-height: 760px) {
+      .clock-big-digits { font-size: 50px; }
+      .cyber-hex-grid { gap: 8px 6px; }
+      .google-search-bar { height: 42px; }
+    }
+
+    /* 1. Android Native System Status Bar */
+    .android-sys-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      padding: 2px 6px;
+    }
+    .sys-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sys-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .vonr-pill {
+      font-size: 8px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      padding: 0 3px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+    }
+    .battery-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .battery-icon-shape {
+      width: 17px;
+      height: 9px;
+      border: 1px solid #ffffff;
+      border-radius: 2px;
+      padding: 1px;
+      display: inline-flex;
+      position: relative;
+    }
+    .battery-icon-shape::after {
+      content: '';
+      position: absolute;
+      right: -3px;
+      top: 2px;
+      width: 2px;
+      height: 3px;
+      background: #ffffff;
+      border-radius: 0 1px 1px 0;
+    }
+    .battery-fill {
+      width: 91%;
+      height: 100%;
+      background: #10b981;
+      border-radius: 1px;
+    }
+
+    /* 2. Google Pill Search Widget */
+    .google-search-bar {
+      margin: 6px auto 0;
+      max-width: 440px;
+      width: 100%;
+      height: 48px;
+      background: rgba(16, 22, 42, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(16px);
+      transition: all 0.25s ease;
+    }
+    .google-search-bar:focus-within {
+      border-color: #00f0ff;
+      background: rgba(16, 22, 42, 0.92);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+    }
+    .google-g-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .google-search-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+    }
+    .google-search-input::placeholder {
+      color: #94a3b8;
+    }
+    .google-action-btn {
+      background: transparent;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, color 0.2s;
+    }
+    .google-action-btn:hover {
+      transform: scale(1.15);
+      color: #00f0ff;
+    }
+    .google-action-btn.listening {
+      color: #ef4444;
+      animation: pulseMic 1.2s infinite;
+    }
+    @keyframes pulseMic {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px #ef4444); }
+      50% { transform: scale(1.25); filter: drop-shadow(0 0 12px #ef4444); }
+    }
+
+    /* 3. Android Large Digital Clock & Date Widget */
+    .android-clock-widget {
+      margin: 10px auto 0;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+      cursor: pointer;
+    }
+    .clock-date-line {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+    }
+    .clock-big-digits {
+      font-size: 64px;
+      font-weight: 200;
+      line-height: 1.0;
+      color: #ffffff;
+      letter-spacing: -0.03em;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
+    }
+
+    /* 4. Cyber-Hexagonal App Launcher Grid */
+    .cyber-hex-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px 6px;
+      max-width: 440px;
+      width: 100%;
+      margin: 8px auto 0;
+      padding: 0 4px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .cyber-hex-grid.zen-hidden {
+      opacity: 0.08;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+    .cyber-hex-app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cyber-hex-app:hover, .cyber-hex-app:active {
+      transform: scale(1.15);
+    }
+    .cyber-hex-empty {
+      width: 46px;
+      height: 50px;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .hex-shape {
+      width: 46px;
+      height: 50px;
+      background: rgba(8, 16, 38, 0.82);
+      border: 1.5px solid #00f0ff;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.5), inset 0 0 10px rgba(0, 240, 255, 0.25);
+      position: relative;
+      backdrop-filter: blur(10px);
+    }
+    /* Google 3x3 Folder Shape */
+    .hex-folder-shape {
+      width: 46px;
+      height: 50px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 0 8px rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+    }
+    .folder-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 7px);
+      gap: 3.5px;
+    }
+    .mini-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+    .hex-icon {
+      font-size: 19px;
+    }
+    .hex-badge {
+      position: absolute;
+      top: -3px;
+      right: -2px;
+      background: #ef4444;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 4.5px;
+      border-radius: 9px;
+      border: 1.5px solid #080d22;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      z-index: 5;
+    }
+    .hex-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      max-width: 62px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Page Indicator (Clickable to toggle Zen 3D view) */
+    .page-indicator {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.7);
+      margin: 6px auto 0;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      cursor: pointer;
+      background: rgba(14, 23, 48, 0.5);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      padding: 2px 10px;
+      border-radius: 12px;
+      display: inline-block;
+      transition: all 0.2s;
+    }
+    .page-indicator:hover {
+      background: rgba(0, 240, 255, 0.2);
+      color: #00f0ff;
+      border-color: #00f0ff;
+    }
+
+    /* Floating Dynamic Speech Subtitle */
+    .vyshu-speech-bubble {
+      margin: 4px auto 0;
+      max-width: 420px;
+      width: 100%;
+      background: rgba(8, 14, 34, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #f8fafc;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      opacity: 1;
+    }
+    .vyshu-speech-bubble.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+    }
+    .speech-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #00f0ff;
+      flex-shrink: 0;
+    }
+    .speech-text {
+      flex: 1;
+      line-height: 1.4;
+      white-space: normal;
+    }
+
+    /* Expression Matrix Drawer */
+    .expression-drawer {
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto 6px;
+      background: rgba(8, 13, 34, 0.95);
+      border: 1px solid rgba(0, 240, 255, 0.5);
+      border-radius: 18px;
+      padding: 10px 12px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      animation: slideUpDrawer 0.25s ease-out;
+    }
+    @keyframes slideUpDrawer {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .expression-btn-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .expression-btn-row::-webkit-scrollbar {
+      display: none;
+    }
+    .expr-btn {
+      background: rgba(14, 21, 45, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .expr-btn:hover, .expr-btn.active {
+      background: rgba(0, 240, 255, 0.25);
+      border-color: #00f0ff;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+
+    /* 5. Android Bottom Phone Dock (5 Pinned Hex Icons) */
+    .android-phone-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 6px 10px;
+      background: rgba(8, 14, 34, 0.65);
+      border-radius: 24px;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+    .dock-hex-app {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dock-hex-app:hover, .dock-hex-app:active {
+      transform: scale(1.16) translateY(-2px);
+    }
+
+    /* Android Home Navigation Gesture Bar */
+    .android-nav-line {
+      width: 130px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 4px;
+      margin: 6px auto 0;
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+    .android-nav-line:hover {
+      background: #00f0ff;
+    }
+
+    /* Modals & Overlays */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 580px;
+      background: #080d22;
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 85vh;
+      overflow-y: auto;
+      animation: modalFade 0.2s ease-out;
+    }
+    @keyframes modalFade {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid;
+    }
+    .btn-close {
+      background: #1e293b;
+      border: none;
+      color: #94a3b8;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-close:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: #0e152d;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .card-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .card-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #10b981;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+
+  <div class="android-phone-layer">
+    <div class="hud-top">
+      <!-- Top Android System Bar (Native Status Bar) -->
+      <div class="android-sys-bar interactive">
+        <div class="sys-bar-left">
+          <span id="android-clock-time">12:36</span>
+          <span style="font-size: 11px; opacity: 0.85;">💬</span>
+          <span style="font-size: 10px; opacity: 0.65;">✦</span>
+        </div>
+        <div class="sys-bar-right">
+          <span>ᛒ</span>
+          <span class="vonr-pill">VoNR</span>
+          <span>📶</span>
+          <span>5G</span>
+          <span class="battery-pill">
+            <span id="battery-pct-label">91%</span>
+            <span class="battery-icon-shape"><span class="battery-fill"></span></span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Google Pill Search Bar Widget -->
+      <div class="google-search-bar interactive">
+        <div class="google-g-logo">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+        </div>
+        <input type="text" id="google-search-input" class="google-search-input" placeholder="Search phone or command Vyshu...">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button id="btn-google-mic" class="google-action-btn" title="Speak to Vyshu">🎤</button>
+          <button id="btn-google-lens" class="google-action-btn" title="Facial Expressions & Camera">📷</button>
+        </div>
+      </div>
+
+      <!-- Android Large Digital Clock & Date Widget -->
+      <div class="android-clock-widget interactive" id="android-clock-widget" title="Current Time & Date">
+        <div id="android-clock-date" class="clock-date-line">Friday, Nov 6</div>
+        <div id="android-clock-big" class="clock-big-digits">12:36</div>
+      </div>
+
+      <!-- Cyber-Hexagonal App Launcher Grid -->
+      <div id="cyber-hex-grid" class="cyber-hex-grid interactive">
+        <!-- Row 1 -->
+        <button class="cyber-hex-app" data-app="playstore">
+          <div class="hex-shape"><span class="hex-icon" style="color: #38bdf8;">▶</span></div>
+          <span class="hex-name">Play Store</span>
+        </button>
+        <button class="cyber-hex-app" data-app="hackerx">
+          <div class="hex-shape"><span class="hex-icon" style="color: #10b981;">🐱</span></div>
+          <span class="hex-name">Hacker X</span>
+        </button>
+        <button class="cyber-hex-app" data-app="stickers" id="btn-stickers-expressions">
+          <div class="hex-shape"><span class="hex-icon" style="color: #f43f5e;">👹</span></div>
+          <span class="hex-name">Free Sticker...</span>
+        </button>
+        <button class="cyber-hex-app" data-app="browser">
+          <div class="hex-shape"><span class="hex-icon" style="color: #ffffff;">🪐</span></div>
+          <span class="hex-name">Browser</span>
+        </button>
+        <button class="cyber-hex-app" data-app="imanager">
+          <div class="hex-shape"><span class="hex-icon" style="color: #00f0ff;">🛡️</span></div>
+          <span class="hex-name">iManager</span>
+        </button>
+
+        <!-- Row 2 -->
+        <button class="cyber-hex-app" data-app="vappstore">
+          <div class="hex-shape">
+            <span class="hex-badge">62</span>
+            <span class="hex-icon" style="color: #38bdf8;">🛍️</span>
+          </div>
+          <span class="hex-name">V-Appstore</span>
+        </button>
+        <button class="cyber-hex-app" data-app="google">
+          <div class="hex-folder-shape">
+            <div class="folder-mini-grid">
+              <span class="mini-dot" style="background:#ea4335"></span>
+              <span class="mini-dot" style="background:#4285f4"></span>
+              <span class="mini-dot" style="background:#fbbc05"></span>
+              <span class="mini-dot" style="background:#34a853"></span>
+              <span class="mini-dot" style="background:#4285f4"></span>
+              <span class="mini-dot" style="background:#ea4335"></span>
+              <span class="mini-dot" style="background:#34a853"></span>
+              <span class="mini-dot" style="background:#fbbc05"></span>
+              <span class="mini-dot" style="background:#4285f4"></span>
+            </div>
+          </div>
+          <span class="hex-name">Google</span>
+        </button>
+        <button class="cyber-hex-app" data-app="xfeed">
+          <div class="hex-shape"><span class="hex-icon" style="color: #00f0ff; font-weight: 900;">𝕏</span></div>
+          <span class="hex-name">X</span>
+        </button>
+        <button class="cyber-hex-app" data-app="workstation">
+          <div class="hex-shape"><span class="hex-icon" style="color: #38bdf8;">🖥️</span></div>
+          <span class="hex-name">Workstation</span>
+        </button>
+        <button class="cyber-hex-app" data-app="utorrent">
+          <div class="hex-shape"><span class="hex-icon" style="color: #10b981; font-weight: 900;">µ</span></div>
+          <span class="hex-name">µTorrent</span>
+        </button>
+
+        <!-- Row 3 (Leaving center-right open for Vyshu's showcase presence) -->
+        <button class="cyber-hex-app" data-app="calls">
+          <div class="hex-shape">
+            <span class="hex-badge">1</span>
+            <span class="hex-icon" style="color: #38bdf8;">📞</span>
+          </div>
+          <span class="hex-name">Truecaller</span>
+        </button>
+        <button class="cyber-hex-app" data-app="sleep">
+          <div class="hex-shape"><span class="hex-icon" style="color: #818cf8;">🌙</span></div>
+          <span class="hex-name">Sleep Mode</span>
+        </button>
+        <div class="cyber-hex-empty"></div>
+        <div class="cyber-hex-empty"></div>
+        <button class="cyber-hex-app" data-app="cinematic-walk">
+          <div class="hex-shape"><span class="hex-icon" style="color: #00f0ff;">🚶</span></div>
+          <span class="hex-name">Cinema Walk</span>
+        </button>
+      </div>
+
+      <!-- Page Indicator (Tap to toggle Zen 3D Room Mode) -->
+      <div style="text-align: center;">
+        <div class="page-indicator interactive" id="btn-toggle-zen" title="Tap to toggle clean 3D Room view">1/19</div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <!-- Speech Subtitle (Floating and clean, appears when speaking) -->
+      <div id="vyshu-speech-bubble" class="vyshu-speech-bubble interactive">
+        <span class="speech-name">Vyshu:</span>
+        <span id="txt-speech" class="speech-text">I am right here in my virtual room on your phone, Teja.</span>
+      </div>
+
+      <!-- Expression Matrix Drawer (Toggled by Free Sticker... / Camera / Face click) -->
+      <div id="expression-drawer" class="expression-drawer interactive" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 11px; font-weight: 800; color: #00f0ff;">✨ VYSHU FACIAL EXPRESSIONS</span>
+          <button id="btn-close-expressions" style="background: transparent; border: none; color: #94a3b8; font-size: 13px; cursor: pointer;">✕</button>
+        </div>
+        <div class="expression-btn-row">
+          <button class="expr-btn active" data-expr="smile">😊 Radiant Smile</button>
+          <button class="expr-btn" data-expr="speaking">💬 Speaking</button>
+          <button class="expr-btn" data-expr="thinking">🤔 Thinking</button>
+          <button class="expr-btn" data-expr="welcoming">✨ Welcoming</button>
+          <button class="expr-btn" data-expr="winking">😉 Winking</button>
+          <button class="expr-btn" data-expr="peaceful">🌙 Peaceful</button>
+        </div>
+      </div>
+
+      <!-- Android Bottom Phone Dock (5 Pinned Hex Icons Matching Screenshot) -->
+      <div class="android-phone-dock interactive">
+        <button class="dock-hex-app" data-app="calls" title="Call Intelligence & Screening">
+          <div class="hex-shape" style="box-shadow: 0 0 14px rgba(16,185,129,0.45); border-color: #10b981;"><span class="hex-icon" style="color: #10b981;">📞</span></div>
+        </button>
+        <button class="dock-hex-app" data-app="messages" title="WhatsApp & Communications">
+          <div class="hex-shape" style="box-shadow: 0 0 14px rgba(56,189,248,0.5);">
+            <span class="hex-badge">178</span>
+            <span class="hex-icon" style="color: #38bdf8;">💬</span>
+          </div>
+        </button>
+        <button class="dock-hex-app" data-app="browser" title="Chrome & Web Intelligence">
+          <div class="hex-shape" style="box-shadow: 0 0 14px rgba(251,191,36,0.45); border-color: #fbbf24;">
+            <svg viewBox="0 0 24 24" width="22" height="22">
+              <circle cx="12" cy="12" r="10" fill="#4285F4"/>
+              <circle cx="12" cy="12" r="4.5" fill="#FFFFFF"/>
+              <path d="M12 2A10 10 0 0 0 3.34 7L7.66 14.5A4.5 4.5 0 0 1 12 7.5h8.66A10 10 0 0 0 12 2z" fill="#EA4335"/>
+              <path d="M22 12A10 10 0 0 1 13.5 21.66L17.82 14.16A4.5 4.5 0 0 0 16.5 12V3.34A10 10 0 0 1 22 12z" fill="#34A853"/>
+              <path d="M2 12a10 10 0 0 0 11.5 9.66l-4.32-7.5A4.5 4.5 0 0 1 7.5 12H2z" fill="#FBBC05"/>
+              <circle cx="12" cy="12" r="3.2" fill="#4285F4"/>
+            </svg>
+          </div>
+        </button>
+        <button class="dock-hex-app" data-app="gallery" id="btn-gallery-cam" title="Cinematic Camera Angles & Tours">
+          <div class="hex-shape" style="box-shadow: 0 0 14px rgba(129,140,248,0.45); border-color: #818cf8;"><span class="hex-icon" style="color: #818cf8;">🖼️</span></div>
+        </button>
+        <button class="dock-hex-app" data-app="camera" id="btn-camera-face" title="Focus on Vyshu Face & Expressions">
+          <div class="hex-shape" style="box-shadow: 0 0 14px rgba(0,240,255,0.5);"><span class="hex-icon" style="color: #00f0ff;">📷</span></div>
+        </button>
+      </div>
+
+      <!-- Android Bottom Home Gesture Line -->
+      <div class="android-nav-line interactive" id="android-nav-home" title="Return Home & Center Vyshu"></div>
+    </div>
+  </div>
+
+  <!-- Workstation Interface Modal -->
+  <div id="workstation-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>🖥️</span>
+          <span>VYSHU COMMAND WORKSTATION</span>
+          <span class="tag" style="color: #10b981; border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.15);">ONLINE</span>
+        </div>
+        <button class="btn-close" data-close-modal="workstation-modal">✕</button>
+      </div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #38bdf8;">
+        COGNITIVE AGENT MATRIX &amp; TELEMETRY
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">AUTONOMOUS PLANNER</div><div class="card-sub">Cycle: A* Waypoint Path</div></div>
+          <span class="card-status">ONLINE</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">SPATIAL ROOM KERNEL</div><div class="card-sub">WebGL 60 FPS • Real-time Phone Hub</div></div>
+          <span class="card-status">RUNNING</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">FACIAL EXPRESSIONS</div><div class="card-sub">6 States + Viseme Lip Sync</div></div>
+          <span class="card-status">ACTIVE</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">CINEMATIC DOLLY CAM</div><div class="card-sub">Tracking &amp; Hero View</div></div>
+          <span class="card-status">READY</span>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="btn-trigger-cinema-walk" style="background: rgba(0, 240, 255, 0.2); border: 1px solid #00f0ff; color: #ffffff; font-size: 11px; font-weight: 700; padding: 8px 14px; border-radius: 8px; cursor: pointer;">
+          🚶 Start Cinematic Walk
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calls Screening Modal -->
+  <div id="calls-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>📞</span><span>CALL INTELLIGENCE &amp; SCREENING</span></div>
+        <button class="btn-close" data-close-modal="calls-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Autonomous telephone call screening, spam mitigation, and voice transcription for Android.</div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">CALL SCREENING AGENT</div><div class="card-sub">Spam filter &amp; AI caller interview</div></div>
+          <span class="card-status">ACTIVE</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">AUTO-RECORD POLICY</div><div class="card-sub">Local encrypted audio notes</div></div>
+          <span class="card-status">READY</span>
+        </div>
+      </div>
+      <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 700; color: #10b981; font-size: 12px;">Simulated Incoming Call Screening</span>
+          <button id="btn-sim-call" style="background: #10b981; color: #040712; font-size: 11px; font-weight: 700; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+            Test Call
+          </button>
+        </div>
+        <div id="call-sim-box" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #cbd5e1; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px;">
+          Ready for incoming call test. Tap "Test Call" to simulate autonomous screening.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages Intelligence Modal -->
+  <div id="messages-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>💬</span><span>MESSAGING &amp; COMMS DISPATCHER</span></div>
+        <button class="btn-close" data-close-modal="messages-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Autonomous triage and AI smart-drafting for WhatsApp, RCS, and Telegram messages.</div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">WHATSAPP AGENT</div><div class="card-sub">Priority contacts stream</div></div>
+          <span class="card-status">ONLINE</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">AUTO-DRAFT POLICY</div><div class="card-sub">Review-before-send mode</div></div>
+          <span class="card-status">ENFORCED</span>
+        </div>
+      </div>
+      <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 700; color: #38bdf8; font-size: 12px;">Simulated WhatsApp Incoming Ping</span>
+          <button id="btn-sim-msg" style="background: #38bdf8; color: #040712; font-size: 11px; font-weight: 700; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer;">
+            Test Message
+          </button>
+        </div>
+        <div id="msg-sim-box" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #cbd5e1; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px;">
+          Ready for message simulation. Tap "Test Message" to test autonomous triage and reply draft.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube & News Intelligence Modal -->
+  <div id="browser-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>🪐</span><span>BROWSER &amp; TECH NEWS INTELLIGENCE</span></div>
+        <button class="btn-close" data-close-modal="browser-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Autonomous topic breakdown, video summarization, and executive tech briefings.</div>
+      <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+        <button class="expr-btn news-topic-btn active" data-topic="ai_news">AI Tech News 2026</button>
+        <button class="expr-btn news-topic-btn" data-topic="android_15">Android 15 OS Upgrades</button>
+        <button class="expr-btn news-topic-btn" data-topic="quantum">Quantum Computing</button>
+        <button class="expr-btn news-topic-btn" data-topic="robotics">Autonomous Robotics</button>
+      </div>
+      <div id="news-summary-card" style="background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-weight: 800; color: #f43f5e; font-size: 13px;" id="news-title">Latest AI Technology News &amp; Developments</div>
+        <div style="font-size: 12px; color: #e2e8f0; line-height: 1.5;" id="news-body">
+          • Multi-agent autonomous architectures now deploy on-device for private, low-latency mobile automation.<br>
+          • Spatial WebGL operator interfaces replace traditional flat app grids with conversational 3D hubs.<br>
+          • Zero-lag speech pipelines allow continuous natural voice interaction without cloud round-trips.
+        </div>
+        <div style="display: flex; justify-content: flex-end;">
+          <button id="btn-speak-briefing" style="background: rgba(244, 63, 94, 0.2); border: 1px solid #f43f5e; color: #fca5a5; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 8px; cursor: pointer;">
+            🔊 Speak Executive Briefing
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sleep Mode Policy Modal -->
+  <div id="sleep-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>🌙</span><span>VYSHU SLEEP MODE POLICY</span></div>
+        <button class="btn-close" data-close-modal="sleep-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Prevents unexpected loud voice output at home or night, allowing private text-only or quiet voice interaction.</div>
+      <div style="background: rgba(129, 140, 248, 0.08); border: 1px solid rgba(129, 140, 248, 0.3); border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 13px; font-weight: 700; color: #ffffff;">Master Sleep Mode State</div>
+          <div style="font-size: 11px; color: #94a3b8;" id="sleep-mode-desc">Inactive. Normal voice volume.</div>
+        </div>
+        <button id="btn-toggle-sleep" style="background: #312e81; border: 1px solid #818cf8; color: #c7d2fe; font-size: 12px; font-weight: 700; padding: 8px 16px; border-radius: 12px; cursor: pointer;">
+          Enable Sleep Mode
+        </button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">QUIET SCHEDULE</div><div class="card-sub">10:00 PM – 07:00 AM</div></div>
+          <span class="card-status">CONFIGURED</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">LOW-VOLUME VOICE</div><div class="card-sub">25% Volume on explicit request</div></div>
+          <span class="card-status">ALLOWED</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- iManager Hardware Telemetry Modal -->
+  <div id="imanager-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>🛡️</span><span>iMANAGER HARDWARE &amp; TELEMETRY</span></div>
+        <button class="btn-close" data-close-modal="imanager-modal">✕</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">BATTERY HEALTH</div><div class="card-sub">91% • Balanced Power Mode</div></div>
+          <span class="card-status">OPTIMAL</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">RAM &amp; COMPUTE</div><div class="card-sub">4.2 GB / 8.0 GB Used</div></div>
+          <span class="card-status">HEALTHY</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">DEVICE THERMAL</div><div class="card-sub">34°C • No throttling</div></div>
+          <span class="card-status">COOL</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">SPATIAL RENDERER</div><div class="card-sub">WebGL 60 FPS • 3D Room</div></div>
+          <span class="card-status">ACTIVE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hacker X Modal -->
+  <div id="hackerx-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>🐱</span><span>HACKER X AI SECURITY MATRIX</span></div>
+        <button class="btn-close" data-close-modal="hackerx-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Autonomous device shield: real-time network monitoring, malicious package scanning, and sandbox isolation.</div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">SANDBOX ISOLATION</div><div class="card-sub">Memory space protected</div></div>
+          <span class="card-status">SHIELDED</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">NETWORK PROBER</div><div class="card-sub">Encrypted VPN tunnel</div></div>
+          <span class="card-status">ACTIVE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Play Store / V-Appstore Modal -->
+  <div id="playstore-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title"><span>🛍️</span><span>AI APP STORE &amp; EXTENSIONS</span></div>
+        <button class="btn-close" data-close-modal="playstore-modal">✕</button>
+      </div>
+      <div style="font-size: 12px; color: #94a3b8;">Available cognitive extensions, neural voice modules, and offline automation plugins for Vyshu.</div>
+      <div class="grid-2">
+        <div class="card">
+          <div><div class="card-title">INDIAN MULTILINGUAL VOICE</div><div class="card-sub">18 Indian Regional Dialects</div></div>
+          <span class="card-status">INSTALLED</span>
+        </div>
+        <div class="card">
+          <div><div class="card-title">CINEMATIC DOLLY CAMERA</div><div class="card-sub">Dynamic Room Navigation</div></div>
+          <span class="card-status">ACTIVE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // -------------------------------------------------------------
+    // LIVE ANDROID CLOCK & DATE ENGINE
+    // -------------------------------------------------------------
+    const clockTimeEl = document.getElementById('android-clock-time');
+    const clockBigEl = document.getElementById('android-clock-big');
+    const clockDateEl = document.getElementById('android-clock-date');
+
+    function updateLiveClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      let minutes = now.getMinutes();
+      const timeStr = `${hours < 10 ? '0' : ''}${hours}:${minutes < 10 ? '0' : ''}${minutes}`;
+      
+      if (clockTimeEl) clockTimeEl.textContent = timeStr;
+      if (clockBigEl) clockBigEl.textContent = timeStr;
+
+      if (clockDateEl) {
+        const options = { weekday: 'long', month: 'short', day: 'numeric' };
+        clockDateEl.textContent = now.toLocaleDateString('en-US', options);
+      }
+    }
+    updateLiveClock();
+    setInterval(updateLiveClock, 1000);
+
+    // -------------------------------------------------------------
+    // AUDIO SPEECH & FLOATING SUBTITLE PIPELINE
+    // -------------------------------------------------------------
+    const speechBubble = document.getElementById('vyshu-speech-bubble');
+    const txtSpeech = document.getElementById('txt-speech');
+    let speechTimer = null;
+    let isSpeakingAudio = false;
+
+    function showSubtitle(text) {
+      if (!txtSpeech || !speechBubble) return;
+      txtSpeech.textContent = text;
+      speechBubble.classList.remove('hidden');
+      if (speechTimer) clearTimeout(speechTimer);
+      // Auto-hide after 5.5 seconds so screen stays clean
+      speechTimer = setTimeout(() => {
+        speechBubble.classList.add('hidden');
+      }, 5500);
+    }
+
+    // Auto-hide the initial greeting subtitle so it doesn't stay stuck on screen
+    if (speechBubble && txtSpeech) {
+      speechTimer = setTimeout(() => {
+        speechBubble.classList.add('hidden');
+      }, 5500);
+    }
+
+    const speak = (text, forceSpeak = false) => {
+      showSubtitle(text);
+      if (isSleepActive && !forceSpeak) return;
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-IN';
+      u.rate = 1.0;
+      u.pitch = 1.05;
+
+      u.onstart = () => {
+        isSpeakingAudio = true;
+        setExpression('speaking', false);
+      };
+      u.onend = () => {
+        isSpeakingAudio = false;
+        setTimeout(() => {
+          if (!isSpeakingAudio) setExpression(isSleepActive ? 'peaceful' : 'smile', false);
+        }, 500);
+      };
+      u.onerror = () => {
+        isSpeakingAudio = false;
+      };
+
+      // Try Indian English voice first, or default
+      const voices = window.speechSynthesis.getVoices();
+      const inVoice = voices.find(v => v.lang === 'en-IN' || v.name.includes('India'));
+      if (inVoice) u.voice = inVoice;
+
+      window.speechSynthesis.speak(u);
+    };
+
+    // -------------------------------------------------------------
+    // THREE.JS SCENE SETUP (Virtual Room in High Fidelity)
+    // -------------------------------------------------------------
+    const canvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060914);
+    scene.fog = new THREE.FogExp2(0x060914, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.set(0.18, 1.25, 2.25);
+    camera.lookAt(0.28, 1.15, 0.0);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x88ccff, 0x111628, 1.35);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff0dd, 2.3);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const charSpotLight = new THREE.PointLight(0x00f0ff, 2.6, 9, 1.2);
+    scene.add(charSpotLight);
+
+    // Atmospheric Accent Lights for Vyshu's Luxury Virtual Room Lobby
+    const loungeLight = new THREE.PointLight(0xf59e0b, 2.4, 9, 1.2);
+    loungeLight.position.set(3.4, 2.4, -2.0);
+    scene.add(loungeLight);
+
+    const deskLight = new THREE.PointLight(0x00f0ff, 2.2, 8, 1.2);
+    deskLight.position.set(-3.2, 2.2, -2.0);
+    scene.add(deskLight);
+
+    const windowGlow = new THREE.DirectionalLight(0xa855f7, 1.4);
+    windowGlow.position.set(0, 3.5, -5.5);
+    scene.add(windowGlow);
+
+    // -------------------------------------------------------------
+    // VYSHU PERSONAL LUXURY 3D VIRTUAL ROOM LOBBY
+    // (Character Showcase Podium + Penthouse Suite + Skyline Vista)
+    // -------------------------------------------------------------
+    const roomLobbyGroup = new THREE.Group();
+    scene.add(roomLobbyGroup);
+
+    // 1. Luxury Dark Obsidian Parquet Flooring with Subtle Metallic Inlays
+    const floorCanvas = document.createElement('canvas');
+    floorCanvas.width = 512;
+    floorCanvas.height = 512;
+    const fCtx = floorCanvas.getContext('2d');
+    fCtx.fillStyle = '#070b14';
+    fCtx.fillRect(0, 0, 512, 512);
+
+    // Parquet chevron tiles pattern
+    fCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    fCtx.lineWidth = 1.5;
+    for (let x = 0; x < 512; x += 64) {
+      fCtx.beginPath(); fCtx.moveTo(x, 0); fCtx.lineTo(x, 512); fCtx.stroke();
+    }
+    for (let y = 0; y < 512; y += 32) {
+      fCtx.beginPath(); fCtx.moveTo(0, y); fCtx.lineTo(512, y); fCtx.stroke();
+    }
+    // Subtle golden brushed trim lines
+    fCtx.strokeStyle = 'rgba(212, 175, 55, 0.12)';
+    fCtx.lineWidth = 1;
+    for (let x = 32; x < 512; x += 128) {
+      fCtx.beginPath(); fCtx.moveTo(x, 0); fCtx.lineTo(x, 512); fCtx.stroke();
+    }
+
+    const floorTex = new THREE.CanvasTexture(floorCanvas);
+    floorTex.wrapS = THREE.RepeatWrapping;
+    floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(4, 4);
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex,
+      roughness: 0.22,
+      metalness: 0.75,
+    });
+    const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), floorMat);
+    roomFloor.rotation.x = -Math.PI / 2;
+    roomFloor.position.set(0, 0, -1.2);
+    roomFloor.receiveShadow = true;
+    roomLobbyGroup.add(roomFloor);
+
+    // 2. The Centerpiece Showcase Dais (Where Vyshu Stands)
+    // Inspired by high-end game character showcase podiums, customized for Vyshu in Calacatta marble & gold
+    const daisGroup = new THREE.Group();
+    daisGroup.position.set(0, 0, 0);
+    roomLobbyGroup.add(daisGroup);
+
+    // Circular elevated marble platform
+    const daisGeo = new THREE.CylinderGeometry(1.68, 1.78, 0.12, 48);
+    const marbleCanvas = document.createElement('canvas');
+    marbleCanvas.width = 512; marbleCanvas.height = 512;
+    const mCtx = marbleCanvas.getContext('2d');
+    mCtx.fillStyle = '#f1f5f9';
+    mCtx.fillRect(0, 0, 512, 512);
+    // Soft subtle marble veins
+    mCtx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+    mCtx.lineWidth = 3;
+    for (let v = 0; v < 6; v++) {
+      mCtx.beginPath();
+      mCtx.moveTo(Math.random() * 512, 0);
+      mCtx.bezierCurveTo(Math.random() * 512, 170, Math.random() * 512, 340, Math.random() * 512, 512);
+      mCtx.stroke();
+    }
+    const marbleTex = new THREE.CanvasTexture(marbleCanvas);
+    const daisMat = new THREE.MeshStandardMaterial({
+      map: marbleTex,
+      color: 0xf8fafc,
+      roughness: 0.18,
+      metalness: 0.35,
+    });
+    const daisMesh = new THREE.Mesh(daisGeo, daisMat);
+    daisMesh.position.y = 0.06;
+    daisMesh.receiveShadow = true;
+    daisGroup.add(daisMesh);
+
+    // Brushed Gold / Brass Metallic Outer Rim
+    const brassRimMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      metalness: 0.95,
+      roughness: 0.22,
+    });
+    const brassRim = new THREE.Mesh(new THREE.CylinderGeometry(1.785, 1.785, 0.06, 48, 1, true), brassRimMat);
+    brassRim.position.y = 0.06;
+    daisGroup.add(brassRim);
+
+    // Ambient Neon Halo Ring (Cyan & Gold Glow Underfoot)
+    const haloRingMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.016, 12, 64), haloRingMat);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.y = 0.122;
+    daisGroup.add(haloRing);
+
+    // Center Cyber Lotus / Sacred Geometry Medallion (Spins smoothly underfoot)
+    const mandalaCanvas = document.createElement('canvas');
+    mandalaCanvas.width = 512; mandalaCanvas.height = 512;
+    const mdCtx = mandalaCanvas.getContext('2d');
+    const mcx = 256, mcy = 256;
+    mdCtx.clearRect(0, 0, 512, 512);
+    // Outer concentric rings
+    mdCtx.strokeStyle = 'rgba(212, 175, 55, 0.75)';
+    mdCtx.lineWidth = 3;
+    mdCtx.beginPath(); mdCtx.arc(mcx, mcy, 220, 0, Math.PI * 2); mdCtx.stroke();
+    mdCtx.strokeStyle = 'rgba(0, 240, 255, 0.85)';
+    mdCtx.lineWidth = 2;
+    mdCtx.beginPath(); mdCtx.arc(mcx, mcy, 185, 0, Math.PI * 2); mdCtx.stroke();
+    // Geometric lotus petals
+    const petals = 12;
+    for (let p = 0; p < petals; p++) {
+      const ang = (p / petals) * Math.PI * 2;
+      mdCtx.save();
+      mdCtx.translate(mcx, mcy);
+      mdCtx.rotate(ang);
+      mdCtx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+      mdCtx.lineWidth = 2;
+      mdCtx.beginPath();
+      mdCtx.moveTo(0, 0);
+      mdCtx.bezierCurveTo(45, -70, 45, -140, 0, -180);
+      mdCtx.bezierCurveTo(-45, -140, -45, -70, 0, 0);
+      mdCtx.stroke();
+      mdCtx.restore();
+    }
+    // Inner cyber core
+    mdCtx.fillStyle = 'rgba(0, 240, 255, 0.4)';
+    mdCtx.beginPath(); mdCtx.arc(mcx, mcy, 35, 0, Math.PI * 2); mdCtx.fill();
+
+    const mandalaTex = new THREE.CanvasTexture(mandalaCanvas);
+    const mandalaGeo = new THREE.PlaneGeometry(2.3, 2.3);
+    const mandalaMat = new THREE.MeshBasicMaterial({
+      map: mandalaTex,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+    });
+    const daisMandala = new THREE.Mesh(mandalaGeo, mandalaMat);
+    daisMandala.rotation.x = -Math.PI / 2;
+    daisMandala.position.y = 0.124;
+    daisGroup.add(daisMandala);
+
+    // 3. Panoramic Floor-to-Ceiling Twilight Skyline Vista (Back Wall, Z = -5.5)
+    const windowGroup = new THREE.Group();
+    windowGroup.position.set(0, 2.8, -5.5);
+    roomLobbyGroup.add(windowGroup);
+
+    const skylineCanvas = document.createElement('canvas');
+    skylineCanvas.width = 1024;
+    skylineCanvas.height = 512;
+    const skCtx = skylineCanvas.getContext('2d');
+
+    // Twilight Gradient Sky
+    const skyGrad = skCtx.createLinearGradient(0, 0, 0, 512);
+    skyGrad.addColorStop(0, '#090d1f'); // Deep Midnight Indigo
+    skyGrad.addColorStop(0.45, '#1e1b4b'); // Twilight Violet
+    skyGrad.addColorStop(0.75, '#4c1d95'); // Rich Purple
+    skyGrad.addColorStop(0.92, '#831843'); // Sunset Magenta
+    skyGrad.addColorStop(1, '#f97316'); // Warm Horizon Amber
+    skCtx.fillStyle = skyGrad;
+    skCtx.fillRect(0, 0, 1024, 512);
+
+    // Distant Stars & Celestial Moon
+    skCtx.fillStyle = '#ffffff';
+    for (let s = 0; s < 100; s++) {
+      const sx = Math.random() * 1024;
+      const sy = Math.random() * 260;
+      const sr = Math.random() * 1.5;
+      skCtx.beginPath(); skCtx.arc(sx, sy, sr, 0, Math.PI * 2); skCtx.fill();
+    }
+    // Crescent Moon
+    skCtx.fillStyle = '#fef08a';
+    skCtx.beginPath(); skCtx.arc(840, 110, 28, 0, Math.PI * 2); skCtx.fill();
+    skCtx.fillStyle = '#0e122b';
+    skCtx.beginPath(); skCtx.arc(852, 104, 26, 0, Math.PI * 2); skCtx.fill();
+
+    // Silhouetted Skyscraper Towers with Twinkling Windows
+    const buildings = [
+      { x: 30, w: 90, h: 280, col: '#0d1326' },
+      { x: 130, w: 75, h: 360, col: '#0a0e1c' },
+      { x: 215, w: 120, h: 320, col: '#111827' },
+      { x: 345, w: 85, h: 420, col: '#070b14' },
+      { x: 440, w: 140, h: 370, col: '#0f172a' },
+      { x: 590, w: 95, h: 440, col: '#060911' },
+      { x: 695, w: 130, h: 340, col: '#0f172a' },
+      { x: 835, w: 80, h: 390, col: '#0b1120' },
+      { x: 925, w: 90, h: 300, col: '#131b2e' },
+    ];
+    buildings.forEach(b => {
+      const topY = 512 - b.h;
+      skCtx.fillStyle = b.col;
+      skCtx.fillRect(b.x, topY, b.w, b.h);
+
+      // Skyscraper Spire / Antenna
+      skCtx.strokeStyle = '#38bdf8';
+      skCtx.lineWidth = 2;
+      skCtx.beginPath();
+      skCtx.moveTo(b.x + b.w / 2, topY);
+      skCtx.lineTo(b.x + b.w / 2, topY - 35);
+      skCtx.stroke();
+      skCtx.fillStyle = '#ef4444';
+      skCtx.beginPath();
+      skCtx.arc(b.x + b.w / 2, topY - 35, 3, 0, Math.PI * 2);
+      skCtx.fill();
+
+      // Glowing Windows
+      for (let wx = b.x + 8; wx < b.x + b.w - 10; wx += 14) {
+        for (let wy = topY + 16; wy < 500; wy += 22) {
+          if (Math.random() > 0.42) {
+            const colors = ['#fef08a', '#38bdf8', '#f43f5e', '#ffffff'];
+            skCtx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+            skCtx.fillRect(wx, wy, 7, 10);
+          }
+        }
+      }
+    });
+
+    const skylineTex = new THREE.CanvasTexture(skylineCanvas);
+    const skylineMat = new THREE.MeshBasicMaterial({ map: skylineTex });
+    const skylineMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 6.4), skylineMat);
+    windowGroup.add(skylineMesh);
+
+    // Architectural Bronze Window Frames & Mullions
+    const mullionMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 });
+    [-5.2, -1.8, 1.8, 5.2].forEach(mx => {
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, 6.4, 0.2), mullionMat);
+      mullion.position.set(mx, 0, 0.05);
+      windowGroup.add(mullion);
+    });
+    // Horizontal cross-beams
+    const hBeam1 = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 0.2), mullionMat);
+    hBeam1.position.set(0, 1.6, 0.05);
+    windowGroup.add(hBeam1);
+    const hBeam2 = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 0.2), mullionMat);
+    hBeam2.position.set(0, -1.6, 0.05);
+    windowGroup.add(hBeam2);
+
+    // 4. Left Wing: Sleek OLED AI Workstation (X = -3.4, Z = -2.2)
+    const workstationGroup = new THREE.Group();
+    workstationGroup.position.set(-3.4, 0, -2.2);
+    workstationGroup.rotation.y = Math.PI / 4.2;
+    roomLobbyGroup.add(workstationGroup);
+
+    // Minimalist Cantilevered Desk in Obsidian & Matte Brass
+    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.8 });
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 0.95), deskTopMat);
+    deskTop.position.set(0, 0.88, 0);
+    workstationGroup.add(deskTop);
+
+    const deskLegMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.95, roughness: 0.2 });
+    const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.85), deskLegMat); leg1.position.set(-1.08, 0.44, 0); workstationGroup.add(leg1);
+    const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.85), deskLegMat); leg2.position.set(1.08, 0.44, 0); workstationGroup.add(leg2);
+
+    // Desk Underglow LED Strip
+    const deskGlow = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 0.9), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+    deskGlow.position.set(0, 0.83, 0);
+    workstationGroup.add(deskGlow);
+
+    // Ultrawide Curved OLED AI Display
+    const monitorCanvas = document.createElement('canvas');
+    monitorCanvas.width = 512;
+    monitorCanvas.height = 256;
+    const monCtx = monitorCanvas.getContext('2d');
+    const monTex = new THREE.CanvasTexture(monitorCanvas);
+
+    function updateWorkstationDisplay(t) {
+      monCtx.fillStyle = '#060a14';
+      monCtx.fillRect(0, 0, 512, 256);
+
+      // Top Header
+      monCtx.fillStyle = '#00f0ff';
+      monCtx.font = '800 16px "JetBrains Mono", monospace';
+      monCtx.fillText('VYSHU AI // NEURAL WORKSTATION HUB', 20, 32);
+
+      monCtx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+      monCtx.lineWidth = 1;
+      monCtx.beginPath(); monCtx.moveTo(20, 44); monCtx.lineTo(492, 44); monCtx.stroke();
+
+      // Telemetry Metrics
+      monCtx.font = '700 12px "JetBrains Mono", monospace';
+      monCtx.fillStyle = '#e2e8f0';
+      monCtx.fillText('ANDROID CORE: DIMENSITY 9200+ (OCTA-CORE)', 20, 72);
+      monCtx.fillText('NEURAL NPU LOAD: 19.4% (OPTIMAL)', 20, 96);
+      monCtx.fillText('MEMORY: 4.8 GB / 12.0 GB LPDDR5X', 20, 120);
+
+      monCtx.fillStyle = '#10b981';
+      monCtx.fillText('5G VoNR: CONNECTED (18ms PING, JITTER 1.2ms)', 20, 144);
+      monCtx.fillText('AUTONOMOUS CALL SHIELD: ARMED & FILTERING', 20, 168);
+
+      monCtx.fillStyle = '#f59e0b';
+      monCtx.fillText('BATTERY: 91% (SUPER CHARGED, 38.2°C)', 20, 192);
+
+      // Animated Real-Time Sine Wave Spectrum
+      monCtx.strokeStyle = '#00f0ff';
+      monCtx.lineWidth = 2;
+      monCtx.beginPath();
+      for (let px = 20; px < 492; px += 4) {
+        const py = 228 + Math.sin(px * 0.04 + t * 4.0) * 12 + Math.cos(px * 0.08 - t * 2.5) * 6;
+        if (px === 20) monCtx.moveTo(px, py);
+        else monCtx.lineTo(px, py);
+      }
+      monCtx.stroke();
+
+      monTex.needsUpdate = true;
+    }
+
+    const monitorMat = new THREE.MeshStandardMaterial({
+      map: monTex,
+      roughness: 0.15,
+      metalness: 0.6,
+      emissive: 0x00f0ff,
+      emissiveIntensity: 0.35
+    });
+    const monitorMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.85), monitorMat);
+    monitorMesh.position.set(0, 1.45, -0.2);
+    workstationGroup.add(monitorMesh);
+
+    // Sleek dark chassis backing so the OLED monitor is solid from every angle
+    const monitorBackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.8 });
+    const monitorBack = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.91, 0.045), monitorBackMat);
+    monitorBack.position.set(0, 1.45, -0.228);
+    workstationGroup.add(monitorBack);
+
+    // Monitor stand
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), deskLegMat);
+    stand.position.set(0, 1.15, -0.22);
+    workstationGroup.add(stand);
+
+    // Floating Translucent Holographic Widget Cards
+    [-0.55, 0.55].forEach((hx, i) => {
+      const holoCardGeo = new THREE.PlaneGeometry(0.55, 0.35);
+      const holoCardMat = new THREE.MeshBasicMaterial({
+        color: i === 0 ? 0x38bdf8 : 0xa855f7,
+        transparent: true,
+        opacity: 0.35,
+        wireframe: true
+      });
+      const holoCard = new THREE.Mesh(holoCardGeo, holoCardMat);
+      holoCard.position.set(hx, 1.68, 0.1);
+      holoCard.rotation.y = (i === 0 ? 0.2 : -0.2);
+      workstationGroup.add(holoCard);
+    });
+
+    // Ergonomic Designer Chair
+    const chairGroup = new THREE.Group();
+    chairGroup.position.set(0, 0, 0.7);
+    workstationGroup.add(chairGroup);
+    const chairSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 24), deskTopMat);
+    chairSeat.position.y = 0.5;
+    chairGroup.add(chairSeat);
+    const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.06), deskTopMat);
+    chairBack.position.set(0, 0.85, 0.28);
+    chairGroup.add(chairBack);
+    const chairStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 12), deskLegMat);
+    chairStem.position.y = 0.25;
+    chairGroup.add(chairStem);
+
+    // 5. Right Wing: Cozy Luxury Designer Lounge (X = 3.4, Z = -2.2)
+    const loungeGroup = new THREE.Group();
+    loungeGroup.position.set(3.4, 0, -2.2);
+    loungeGroup.rotation.y = -Math.PI / 4.2;
+    roomLobbyGroup.add(loungeGroup);
+
+    // Curved Modern Sectional Lounge Sofa
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.36, 1.05), sofaMat);
+    sofaBase.position.set(0, 0.25, 0);
+    loungeGroup.add(sofaBase);
+
+    // Golden Brass Base Accent Plinth
+    const plinthMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.95, roughness: 0.25 });
+    const sofaPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.06, 1.07), plinthMat);
+    sofaPlinth.position.set(0, 0.04, 0);
+    loungeGroup.add(sofaPlinth);
+
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.68, 0.28), sofaMat);
+    sofaBack.position.set(0, 0.68, -0.42);
+    loungeGroup.add(sofaBack);
+
+    // Soft Luxury Velvet Throw Cushions (Matching Vyshu's Beret & Cyber Palette)
+    const cushionMatRed = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.7 });
+    const cushion1 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.16), cushionMatRed);
+    cushion1.position.set(-0.85, 0.55, -0.25);
+    cushion1.rotation.set(0.1, 0.2, 0.15);
+    loungeGroup.add(cushion1);
+
+    const cushionMatCyan = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 });
+    const cushion2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.16), cushionMatCyan);
+    cushion2.position.set(0.85, 0.55, -0.25);
+    cushion2.rotation.set(0.1, -0.2, -0.15);
+    loungeGroup.add(cushion2);
+
+    // Floating Minimalist Smoked-Glass Coffee Table
+    const tableGroup = new THREE.Group();
+    tableGroup.position.set(0, 0, 1.15);
+    loungeGroup.add(tableGroup);
+
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      opacity: 0.58,
+      transparent: true,
+      roughness: 0.08,
+      metalness: 0.35,
+    });
+    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 32), glassMat);
+    tableTop.position.y = 0.42;
+    tableGroup.add(tableTop);
+
+    const tableBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.4, 24), plinthMat);
+    tableBase.position.y = 0.2;
+    tableGroup.add(tableBase);
+
+    // Holographic Cyber Bonsai Tree with Sakura Blossom Glow
+    const bonsaiGroup = new THREE.Group();
+    bonsaiGroup.position.set(0, 0.44, 0);
+    tableGroup.add(bonsaiGroup);
+
+    const bonsaiPot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.08, 16), plinthMat);
+    bonsaiPot.position.y = 0.04;
+    bonsaiGroup.add(bonsaiPot);
+
+    // Stylized Cyber Bonsai Trunk
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+    const trunk1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.18, 8), trunkMat);
+    trunk1.position.set(0, 0.15, 0);
+    trunk1.rotation.z = -0.2;
+    bonsaiGroup.add(trunk1);
+
+    const trunk2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.16, 8), trunkMat);
+    trunk2.position.set(0.03, 0.28, 0);
+    trunk2.rotation.z = 0.35;
+    bonsaiGroup.add(trunk2);
+
+    // Holographic Pink Sakura Blossom Clouds
+    const blossomGeo = new THREE.SphereGeometry(0.09, 12, 12);
+    const blossomMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, wireframe: true });
+    [-0.08, 0.08, 0].forEach((bx, bi) => {
+      const bCloud = new THREE.Mesh(blossomGeo, blossomMat);
+      bCloud.position.set(bx, 0.34 + bi * 0.04, (bi === 2 ? 0.06 : -0.04));
+      bonsaiGroup.add(bCloud);
+    });
+
+    // Contemporary Arched Nordic Floor Lamp
+    const lampGroup = new THREE.Group();
+    lampGroup.position.set(1.5, 0, -0.6);
+    loungeGroup.add(lampGroup);
+
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 24), plinthMat);
+    lampBase.position.y = 0.02;
+    lampGroup.add(lampBase);
+
+    // Curved Brass Arch Pole connecting base (0, 0.04, 0) smoothly into shade apex (-1.2, 2.52, 0)
+    const lampCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.04, 0),
+      new THREE.Vector3(0.06, 1.05, 0),
+      new THREE.Vector3(-0.08, 1.85, 0),
+      new THREE.Vector3(-0.48, 2.42, 0),
+      new THREE.Vector3(-0.98, 2.60, 0),
+      new THREE.Vector3(-1.2, 2.52, 0)
+    ]);
+    const arcGeo = new THREE.TubeGeometry(lampCurve, 40, 0.022, 12, false);
+    const lampArc = new THREE.Mesh(arcGeo, plinthMat);
+    lampGroup.add(lampArc);
+
+    const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.95, roughness: 0.25, side: THREE.DoubleSide });
+    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 24, 1, true), lampShadeMat);
+    lampShade.position.set(-1.2, 2.45, 0);
+    lampGroup.add(lampShade);
+
+    const lampGlowBulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    lampGlowBulb.position.set(-1.2, 2.42, 0);
+    lampGroup.add(lampGlowBulb);
+
+    // 6. Atmospheric Floating Warm Golden & Cyan Bokeh Particles
+    const bokehParticleCount = 140;
+    const bokehGeo = new THREE.BufferGeometry();
+    const bokehPositions = new Float32Array(bokehParticleCount * 3);
+    for (let p = 0; p < bokehParticleCount; p++) {
+      bokehPositions[p * 3] = (Math.random() - 0.5) * 14;
+      bokehPositions[p * 3 + 1] = 0.2 + Math.random() * 3.8;
+      bokehPositions[p * 3 + 2] = -5.0 + Math.random() * 8.5;
+    }
+    bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPositions, 3));
+    const bokehMat = new THREE.PointsMaterial({
+      color: 0xf59e0b,
+      size: 0.048,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending
+    });
+    const bokehParticles = new THREE.Points(bokehGeo, bokehMat);
+    roomLobbyGroup.add(bokehParticles);
+
+    // -------------------------------------------------------------
+    // VYSHU 3D DIGITAL PRESENCE (Full-Body Authentic Persona)
+    // -------------------------------------------------------------
+    const charGroup = new THREE.Group();
+    const DAIS_RADIUS = 1.72;
+    const DAIS_TOP_Y = 0.122;
+    function getFloorHeight(x, z) {
+      return Math.hypot(x, z) <= DAIS_RADIUS ? DAIS_TOP_Y : 0;
+    }
+    scene.add(charGroup);
+
+    // Floor Shadow
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 256;
+    shadowCanvas.height = 256;
+    const sCtx = shadowCanvas.getContext('2d');
+    const sGrad = sCtx.createRadialGradient(128, 128, 20, 128, 128, 120);
+    sGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+    sGrad.addColorStop(0.5, 'rgba(0, 0, 0, 0.35)');
+    sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 256, 256);
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+
+    const shadowGeo = new THREE.PlaneGeometry(0.85, 0.45);
+    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.005;
+    charGroup.add(shadow);
+
+    // Cyan Floor Tech Ring
+    const floorRingGeo = new THREE.RingGeometry(0.52, 0.55, 48);
+    const floorRingMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.35, depthWrite: false });
+    const floorRing = new THREE.Mesh(floorRingGeo, floorRingMat);
+    floorRing.rotation.x = -Math.PI / 2;
+    floorRing.position.y = 0.006;
+    charGroup.add(floorRing);
+
+    // Authentic Full-Body Vyshu Character Plane
+    const charHeight = 1.70;
+    const charWidth = charHeight * (1024 / 1536); // ~1.133m
+    const avatarGeo = new THREE.PlaneGeometry(charWidth, charHeight);
+
+    const avatarTexLoader = new THREE.TextureLoader();
+    const avatarTex = avatarTexLoader.load('/assets/images/vyshu_fullbody.png', () => {
+      renderer.render(scene, camera);
+    });
+    avatarTex.colorSpace = THREE.SRGBColorSpace;
+    avatarTex.generateMipmaps = true;
+    avatarTex.minFilter = THREE.LinearMipmapLinearFilter;
+    avatarTex.magFilter = THREE.LinearFilter;
+
+    const avatarMat = new THREE.MeshStandardMaterial({
+      map: avatarTex,
+      transparent: true,
+      alphaTest: 0.05,
+      roughness: 0.35,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const avatarMesh = new THREE.Mesh(avatarGeo, avatarMat);
+    avatarMesh.position.set(0, charHeight / 2, 0); // Shoes planted at Y = 0
+    charGroup.add(avatarMesh);
+
+    // Dedicated portrait key light
+    const charKeyLight = new THREE.PointLight(0xfff7f0, 1.8, 6, 1.1);
+    charKeyLight.position.set(0, 1.45, 1.3);
+    charGroup.add(charKeyLight);
+
+    // -------------------------------------------------------------
+    // DYNAMIC FACIAL EXPRESSIONS ENGINE (Blinking, Lip Sync & States)
+    // -------------------------------------------------------------
+    const faceCanvas = document.createElement('canvas');
+    faceCanvas.width = 256;
+    faceCanvas.height = 256;
+    const faceCtx = faceCanvas.getContext('2d');
+    const faceTex = new THREE.CanvasTexture(faceCanvas);
+    faceTex.colorSpace = THREE.SRGBColorSpace;
+
+    // Face overlay calibrated to vyshu_fullbody.png (1024x1536): face center px=(512, 160) -> local y = +0.673m
+    const faceOverlayGeo = new THREE.PlaneGeometry(0.18, 0.18);
+    const faceOverlayMat = new THREE.MeshBasicMaterial({
+      map: faceTex,
+      transparent: true,
+      depthWrite: false,
+    });
+    const faceOverlayMesh = new THREE.Mesh(faceOverlayGeo, faceOverlayMat);
+    faceOverlayMesh.position.set(0, 0.673, 0.003);
+    avatarMesh.add(faceOverlayMesh);
+
+    // Expression states: 'smile' | 'speaking' | 'thinking' | 'welcoming' | 'winking' | 'peaceful'
+    let currentExpression = 'smile';
+    let blinkProgress = 0; // 0 = open, 1 = closed
+    let isBlinking = false;
+    let nextBlinkTime = 2.5;
+    let isSleepActive = false;
+
+    const EXPRESSION_VOICES = {
+      smile: "Smiling because your phone's virtual room is running seamlessly, Teja!",
+      speaking: "Standing by on your phone, Teja. How can I assist you right now?",
+      thinking: "Analyzing system telemetry and optimizing your background tasks...",
+      welcoming: "Namaste Teja! Welcome to our autonomous Android virtual suite.",
+      winking: "Always one step ahead for you! Your phone is running like a dream.",
+      peaceful: "Quiet hours engaged. Rest well, Teja, I will monitor everything in silence."
+    };
+
+    let blinkStartTime = 0;
+    const BLINK_DURATION = 0.16; // 160ms natural blink
+
+    function setExpression(expr, triggerVoice = true) {
+      const prev = currentExpression;
+      currentExpression = expr;
+      if (expr === 'peaceful') {
+        blinkProgress = 1.0;
+        isBlinking = false;
+      } else if (prev === 'peaceful') {
+        blinkProgress = 0;
+        isBlinking = false;
+        const nowClock = typeof animClock === 'number' ? animClock : 0;
+        nextBlinkTime = nowClock + 2.5 + Math.random() * 2.0;
+      }
+      document.querySelectorAll('.expr-btn[data-expr]').forEach(btn => {
+        if (btn.getAttribute('data-expr') === expr) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+
+      if (triggerVoice && EXPRESSION_VOICES[expr]) {
+        speak(EXPRESSION_VOICES[expr]);
+      }
+    }
+
+    function updateFaceCanvas(time) {
+      faceCtx.clearRect(0, 0, 256, 256);
+
+      // Drive eye blinking from animClock (avoids setInterval / performance.now clock drift)
+      if (currentExpression === 'peaceful') {
+        blinkProgress = 1.0;
+        isBlinking = false;
+      } else {
+        if (!isBlinking && time >= nextBlinkTime) {
+          isBlinking = true;
+          blinkStartTime = time;
+        }
+        if (isBlinking) {
+          const elapsed = time - blinkStartTime;
+          if (elapsed >= BLINK_DURATION) {
+            blinkProgress = 0;
+            isBlinking = false;
+            nextBlinkTime = time + 3.2 + Math.random() * 2.5;
+          } else {
+            const half = BLINK_DURATION / 2;
+            blinkProgress = elapsed < half ? (elapsed / half) : (1 - (elapsed - half) / half);
+          }
+        }
+      }
+
+      // 1. Subtle translucent cheek blush (calibrated to tilted head coordinates)
+      if (currentExpression === 'smile' || currentExpression === 'welcoming' || currentExpression === 'winking') {
+        const blushIntensity = currentExpression === 'winking' ? 0.24 : 0.14;
+        const drawBlush = (cx, cy) => {
+          const g = faceCtx.createRadialGradient(cx, cy, 2, cx, cy, 20);
+          g.addColorStop(0, `rgba(232, 93, 117, ${blushIntensity})`);
+          g.addColorStop(1, 'rgba(232, 93, 117, 0)');
+          faceCtx.fillStyle = g;
+          faceCtx.beginPath();
+          faceCtx.arc(cx, cy, 20, 0, Math.PI * 2);
+          faceCtx.fill();
+        };
+        drawBlush(69, 135);
+        drawBlush(176, 127);
+      }
+
+      // 2. Natural skin-matched eyelids only when blinking / winking / peaceful (keeps real eyes visible otherwise)
+      const headTilt = Math.atan2(96 - 107, 160 - 85); // ~-0.144 rad
+      const drawEyelid = (cx, cy, isLeftEye) => {
+        const isWinkingEye = currentExpression === 'winking' && isLeftEye;
+        const isClosed = isWinkingEye || blinkProgress > 0.05;
+        if (!isClosed) return;
+
+        const lidDrop = isWinkingEye ? 1.0 : blinkProgress;
+        const skinFill = isLeftEye
+          ? `rgba(176, 116, 94, ${Math.min(0.95, 0.35 + lidDrop * 0.6)})`
+          : `rgba(205, 140, 119, ${Math.min(0.95, 0.35 + lidDrop * 0.6)})`;
+
+        faceCtx.save();
+        faceCtx.translate(cx, cy);
+        faceCtx.rotate(headTilt);
+
+        faceCtx.beginPath();
+        faceCtx.ellipse(0, 0, 17, Math.max(2, 10.5 * lidDrop), 0, 0, Math.PI * 2);
+        faceCtx.fillStyle = skinFill;
+        faceCtx.fill();
+
+        // Subtle curved lash line when eye is mostly closed
+        if (lidDrop > 0.45) {
+          faceCtx.strokeStyle = 'rgba(42, 24, 18, 0.85)';
+          faceCtx.lineWidth = 2.0;
+          faceCtx.beginPath();
+          faceCtx.arc(0, 1, 14, 0.14 * Math.PI, 0.86 * Math.PI, false);
+          faceCtx.stroke();
+        }
+        faceCtx.restore();
+      };
+
+      drawEyelid(85, 107, true);
+      drawEyelid(160, 96, false);
+
+      // 3. Subtle lip-sync pulse only when real TTS audio is actively speaking
+      if (isSpeakingAudio) {
+        const lipAperture = Math.abs(Math.sin(time * 13.5)) * 4.5 + 1.5;
+        faceCtx.save();
+        faceCtx.translate(128, 170);
+        faceCtx.rotate(headTilt * 0.5);
+
+        faceCtx.fillStyle = 'rgba(98, 28, 38, 0.72)';
+        faceCtx.beginPath();
+        faceCtx.ellipse(0, 0, 12, lipAperture, 0, 0, Math.PI * 2);
+        faceCtx.fill();
+
+        faceCtx.strokeStyle = 'rgba(182, 74, 82, 0.55)';
+        faceCtx.lineWidth = 1.6;
+        faceCtx.beginPath();
+        faceCtx.ellipse(0, 0, 13, lipAperture + 1, 0, 0, Math.PI * 2);
+        faceCtx.stroke();
+        faceCtx.restore();
+      }
+
+      faceTex.needsUpdate = true;
+    }
+
+    // -------------------------------------------------------------
+    // CINEMATIC WALKING ENGINE & WAYPOINTS
+    // -------------------------------------------------------------
+    let charState = 'idle'; // 'idle' | 'walking'
+    let isCinematicTour = false;
+    let tourWaypointIndex = 0;
+    let charPos = new THREE.Vector3(0.36, getFloorHeight(0.36, 0.15), 0.15);
+    charGroup.position.copy(charPos);
+    let charHeading = 0;
+    let targetHeading = 0;
+    let animClock = 0;
+
+    // Cinematic tour route across Vyshu's personal virtual room lobby
+    const CINEMATIC_WAYPOINTS = [
+      { pos: new THREE.Vector3(0, 0, 0), pause: 0, camMode: 'hero', desc: 'Starting walk from center dais.' },
+      { pos: new THREE.Vector3(-2.4, 0, -1.8), pause: 3.2, expr: 'thinking', camMode: 'workstation', speech: 'Checking phone telemetry and background neural cores at my OLED workstation.', desc: 'Inspecting AI Workstation console.' },
+      { pos: new THREE.Vector3(0, 0, -3.2), pause: 3.2, expr: 'welcoming', camMode: 'window', speech: 'Look at the twilight skyline tonight, Teja. Everything is calm and peaceful.', desc: 'Admiring panoramic twilight city skyline.' },
+      { pos: new THREE.Vector3(2.4, 0, -1.8), pause: 3.2, expr: 'smile', camMode: 'lounge', speech: 'The cyber bonsai is blooming in the lounge wing. It feels so relaxing here.', desc: 'Relaxing by cyber bonsai lounge.' },
+      { pos: new THREE.Vector3(0.36, 0, 0.15), pause: 0, expr: 'winking', camMode: 'deck', speech: 'Welcome home to my virtual room lobby, Teja! Standing by for your commands.', desc: 'Back at front home screen showcase spot.' },
+    ];
+
+    let currentWaypoints = [];
+    let currentWpIdx = 0;
+    let pauseUntilTime = 0;
+    let activeCamMode = 'deck'; // 'deck' | 'hero' | 'face' | 'track' | 'workstation' | 'window' | 'lounge'
+
+    function startCinematicWalk() {
+      isCinematicTour = true;
+      currentWaypoints = CINEMATIC_WAYPOINTS;
+      currentWpIdx = 1;
+      pauseUntilTime = 0;
+      charState = 'walking';
+      activeCamMode = 'hero';
+      setExpression('speaking', false);
+      speak('Starting my cinematic stroll through our virtual room lobby, Teja.');
+    }
+
+    function navigateDirectTo(targetPos) {
+      isCinematicTour = false;
+      currentWaypoints = [{ pos: targetPos }];
+      currentWpIdx = 0;
+      pauseUntilTime = 0;
+      charState = 'walking';
+      activeCamMode = 'track';
+    }
+
+    // -------------------------------------------------------------
+    // APP MODAL LAUNCHER & INTERACTION HANDLERS
+    // -------------------------------------------------------------
+    function closeAllModals() {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+    }
+
+    function openApp(appId) {
+      closeAllModals();
+
+      if (appId === 'stickers') {
+        const drawer = document.getElementById('expression-drawer');
+        if (drawer) drawer.style.display = (drawer.style.display === 'none') ? 'block' : 'none';
+        return;
+      }
+
+      if (appId === 'camera') {
+        const drawer = document.getElementById('expression-drawer');
+        if (drawer) drawer.style.display = 'block';
+        activeCamMode = 'face';
+        setExpression('smile');
+        return;
+      }
+
+      if (appId === 'cinematic-walk') {
+        startCinematicWalk();
+        return;
+      }
+
+      if (appId === 'gallery') {
+        // Cycle camera angles across the room lobby
+        const modes = ['deck', 'hero', 'face', 'workstation', 'lounge', 'window'];
+        const nextIdx = (modes.indexOf(activeCamMode) + 1) % modes.length;
+        activeCamMode = modes[nextIdx];
+        speak(`Camera angle switched to ${activeCamMode} perspective.`);
+        return;
+      }
+
+      if (appId === 'workstation') {
+        navigateDirectTo(new THREE.Vector3(-2.4, 0, -1.8));
+        activeCamMode = 'workstation';
+        document.getElementById('workstation-modal')?.classList.add('open');
+        speak('Opening Vyshu Command Workstation console.');
+        return;
+      }
+
+      if (appId === 'knowledge') {
+        navigateDirectTo(new THREE.Vector3(0, 0, -3.2));
+        activeCamMode = 'window';
+        speak('Walking to the panoramic twilight skyline window.');
+        return;
+      }
+
+      if (appId === 'google') {
+        googleInput?.focus();
+        speak('Google search ready. Type or tap the mic to command me.');
+        return;
+      }
+
+      const modalAlias = {
+        vappstore: 'playstore',
+        xfeed: 'browser'
+      };
+      const targetModalId = modalAlias[appId] || appId;
+      const modal = document.getElementById(`${targetModalId}-modal`);
+      if (modal) {
+        modal.classList.add('open');
+      }
+
+      const SPEECHES = {
+        calls: 'Truecaller Shield and Call Screening online.',
+        messages: 'WhatsApp Comms Dispatcher and auto-drafting ready.',
+        browser: 'Browser and Tech Intelligence hub accessed.',
+        sleep: 'Sleep Mode Policy and quiet hours configured.',
+        imanager: 'iManager Android hardware telemetry active.',
+        hackerx: 'Hacker X AI security shield and sandbox verified.',
+        playstore: 'AI App Store repository connected.',
+        vappstore: 'V-Appstore extensions repository opened.',
+        xfeed: '𝕏 Tech news feed opened in Intelligence hub.',
+        utorrent: 'µTorrent standby — no active downloads queued.'
+      };
+
+      if (SPEECHES[appId]) speak(SPEECHES[appId]);
+    }
+
+    // Bind all hexagonal apps and dock buttons
+    document.querySelectorAll('.cyber-hex-app, .dock-hex-app').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const app = btn.getAttribute('data-app');
+        if (app) openApp(app);
+      });
+    });
+
+    // Close buttons on modals
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-close-modal');
+        document.getElementById(id)?.classList.remove('open');
+      });
+    });
+
+    // Close modal on backdrop tap
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    });
+
+    // Expression Drawer Buttons
+    document.querySelectorAll('.expr-btn[data-expr]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const expr = btn.getAttribute('data-expr');
+        if (expr) setExpression(expr, true);
+      });
+    });
+
+    document.getElementById('btn-close-expressions')?.addEventListener('click', () => {
+      document.getElementById('expression-drawer').style.display = 'none';
+    });
+
+    document.getElementById('btn-trigger-cinema-walk')?.addEventListener('click', () => {
+      closeAllModals();
+      startCinematicWalk();
+    });
+
+    // Home line click returns Vyshu to showcase spot
+    document.getElementById('android-nav-home')?.addEventListener('click', () => {
+      closeAllModals();
+      navigateDirectTo(new THREE.Vector3(0.36, getFloorHeight(0.36, 0.15), 0.15));
+      activeCamMode = 'deck';
+      speak('Returning home to your phone launcher, Teja.');
+    });
+
+    // Toggle Zen Mode on page indicator tap (Hides/Shows app grid for pure 3D room)
+    let isZenMode = false;
+    document.getElementById('btn-toggle-zen')?.addEventListener('click', () => {
+      isZenMode = !isZenMode;
+      const grid = document.getElementById('cyber-hex-grid');
+      const zenBtn = document.getElementById('btn-toggle-zen');
+      if (grid) grid.classList.toggle('zen-hidden', isZenMode);
+      if (zenBtn) {
+        zenBtn.textContent = isZenMode ? '👁️ Pure 3D Room' : '1/19';
+      }
+      speak(isZenMode ? 'Pure 3D room mode active.' : 'Launcher apps restored.');
+    });
+
+    // Google Lens opens expressions & zooms to face
+    document.getElementById('btn-google-lens')?.addEventListener('click', () => {
+      const drawer = document.getElementById('expression-drawer');
+      if (drawer) drawer.style.display = 'block';
+      activeCamMode = 'face';
+      speak('Focusing on my facial expressions.');
+    });
+
+    // -------------------------------------------------------------
+    // GOOGLE SEARCH INPUT & SPEECH RECOGNITION
+    // -------------------------------------------------------------
+    const googleInput = document.getElementById('google-search-input');
+    const googleMicBtn = document.getElementById('btn-google-mic');
+
+    function executeCommand(raw) {
+      const text = raw.toLowerCase().trim();
+      if (!text) return;
+
+      if (text.includes('walk') || text.includes('stroll') || text.includes('cinema')) {
+        startCinematicWalk();
+      } else if (text.includes('stop') || text.includes('freeze')) {
+        charState = 'idle';
+        speak('Stopping immediately.');
+      } else if (text.includes('workstation') || text.includes('computer')) {
+        openApp('workstation');
+      } else if (text.includes('call') || text.includes('phone') || text.includes('truecaller')) {
+        openApp('calls');
+      } else if (text.includes('message') || text.includes('whatsapp')) {
+        openApp('messages');
+      } else if (text.includes('news') || text.includes('browser')) {
+        openApp('browser');
+      } else if (text.includes('smile') || text.includes('happy')) {
+        setExpression('smile');
+      } else if (text.includes('wink')) {
+        setExpression('winking');
+      } else if (text.includes('sleep')) {
+        openApp('sleep');
+      } else if (text.includes('home') || text.includes('center')) {
+        navigateDirectTo(new THREE.Vector3(0.36, getFloorHeight(0.36, 0.15), 0.15));
+        activeCamMode = 'deck';
+        speak('Returning home.');
+      } else {
+        speak(`Processed "${raw}". Standing by in your phone's virtual room.`);
+      }
+    }
+
+    if (googleInput) {
+      googleInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const val = googleInput.value.trim();
+          if (val) {
+            googleInput.value = '';
+            executeCommand(val);
+          }
+        }
+      });
+    }
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRecognition();
+      rec.continuous = false;
+      rec.interimResults = false;
+      let isRec = false;
+
+      rec.onstart = () => {
+        isRec = true;
+        googleMicBtn?.classList.add('listening');
+        showSubtitle('Listening to you, Teja...');
+      };
+      rec.onend = () => {
+        isRec = false;
+        googleMicBtn?.classList.remove('listening');
+      };
+      rec.onerror = (e) => {
+        isRec = false;
+        googleMicBtn?.classList.remove('listening');
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          showSubtitle('Microphone access blocked. Allow mic permission to speak to Vyshu.');
+        } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+          showSubtitle(`Voice input error (${e.error}). You can also type commands.`);
+        }
+      };
+      rec.onresult = (e) => {
+        const trans = e.results[0][0].transcript;
+        if (googleInput) googleInput.value = trans;
+        executeCommand(trans);
+      };
+
+      googleMicBtn?.addEventListener('click', () => {
+        try {
+          if (isRec) rec.stop();
+          else rec.start();
+        } catch {
+          isRec = false;
+          googleMicBtn?.classList.remove('listening');
+        }
+      });
+    }
+
+    // Sub-feature simulations (Call test, message test, sleep toggle)
+    document.getElementById('btn-sim-call')?.addEventListener('click', () => {
+      const box = document.getElementById('call-sim-box');
+      if (box) {
+        box.innerHTML = `
+          <div style="color: #38bdf8; font-weight: bold;">📞 INCOMING CALL: +91 98201 44321 (Express Courier)</div>
+          <div style="color: #f1f5f9; margin-top: 4px;">• Vyshu AI: "Hello, this is Vyshu screening for Teja. Please state the nature of your delivery."</div>
+          <div style="color: #94a3b8;">• Courier: "Priority package for Teja at building reception."</div>
+          <div style="color: #10b981; margin-top: 4px; font-weight: bold;">✔ SHIELD VERIFIED: Courier authenticated. Silent passkey sent to lobby.</div>
+        `;
+        speak('Incoming call screened and verified. Courier delivery waiting at the lobby.');
+      }
+    });
+
+    document.getElementById('btn-sim-msg')?.addEventListener('click', () => {
+      const box = document.getElementById('msg-sim-box');
+      if (box) {
+        box.innerHTML = `
+          <div style="color: #38bdf8; font-weight: bold;">💬 WHATSAPP: Alex (Engineering Lead)</div>
+          <div style="color: #f1f5f9; margin-top: 4px;">"Teja, how is Vyshu's 3D room running on Android?"</div>
+          <div style="margin-top: 6px; padding: 8px; background: rgba(56,189,248,0.12); border-radius: 8px; border: 1px solid rgba(56,189,248,0.3);">
+            <div style="color: #38bdf8; font-size: 10px; font-weight: bold;">[VYSHU AUTO-DRAFT READY]:</div>
+            <div style="color: #ffffff; font-size: 11px; margin-top: 2px;">"Running smoothly at 60 FPS with full 3D cinematic walking, live facial expressions, and native launcher UI."</div>
+          </div>
+        `;
+        speak('New priority WhatsApp message received. Auto-draft response ready.');
+      }
+    });
+
+    // Clock widget announces live time and date
+    document.getElementById('android-clock-widget')?.addEventListener('click', () => {
+      const now = new Date();
+      const timeText = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      const dateText = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      speak(`It is ${timeText} on ${dateText}, Teja.`);
+    });
+
+    // Browser & Tech News topic switcher + voice briefing
+    const NEWS_BRIEFINGS = {
+      ai_news: {
+        title: 'Latest AI Technology News & Developments',
+        bullets: [
+          'Multi-agent autonomous architectures now deploy on-device for private, low-latency mobile automation.',
+          'Spatial WebGL operator interfaces replace traditional flat app grids with conversational 3D hubs.',
+          'Zero-lag speech pipelines allow continuous natural voice interaction without cloud round-trips.'
+        ]
+      },
+      android_15: {
+        title: 'Android 15 OS Upgrades & Capabilities',
+        bullets: [
+          'Private Space vaults isolate sensitive apps and notifications behind separate device locks.',
+          'Adaptive vibration and satellite messaging extensions strengthen offline emergency readiness.',
+          'Improved background task throttling extends screen-on battery life for always-on assistants.'
+        ]
+      },
+      quantum: {
+        title: 'Quantum Computing Milestones',
+        bullets: [
+          'Fault-tolerant logical qubit arrays cut physical error rates across cryogenic processors.',
+          'Hybrid quantum-classical workflows accelerate battery chemistry and molecular simulation.',
+          'Post-quantum cryptography standards are rolling out across mobile operating systems.'
+        ]
+      },
+      robotics: {
+        title: 'Autonomous Robotics & Embodied AI',
+        bullets: [
+          'Vision-language-action models let home robots interpret spoken requests in unfamiliar rooms.',
+          'Lightweight solid-state actuators deliver quieter motion and longer untethered runtimes.',
+          'Edge inference chips process spatial depth maps locally for responsive obstacle avoidance.'
+        ]
+      }
+    };
+    let activeNewsTopic = 'ai_news';
+
+    function renderNewsTopic(topicKey) {
+      const item = NEWS_BRIEFINGS[topicKey];
+      if (!item) return;
+      activeNewsTopic = topicKey;
+      const titleEl = document.getElementById('news-title');
+      const bodyEl = document.getElementById('news-body');
+      if (titleEl) titleEl.textContent = item.title;
+      if (bodyEl) bodyEl.innerHTML = item.bullets.map(b => `• ${b}`).join('<br>');
+      document.querySelectorAll('.news-topic-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-topic') === topicKey);
+      });
+    }
+
+    document.querySelectorAll('.news-topic-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const topic = btn.getAttribute('data-topic');
+        if (topic) renderNewsTopic(topic);
+      });
+    });
+
+    document.getElementById('btn-speak-briefing')?.addEventListener('click', () => {
+      const item = NEWS_BRIEFINGS[activeNewsTopic];
+      if (item) {
+        speak(`${item.title}. ${item.bullets.join(' ')}`);
+      }
+    });
+
+    document.getElementById('btn-toggle-sleep')?.addEventListener('click', () => {
+      isSleepActive = !isSleepActive;
+      const btn = document.getElementById('btn-toggle-sleep');
+      const desc = document.getElementById('sleep-mode-desc');
+      if (isSleepActive) {
+        window.speechSynthesis?.cancel();
+        isSpeakingAudio = false;
+        if (btn) { btn.textContent = 'Disable Sleep Mode'; btn.style.background = '#818cf8'; btn.style.color = '#040712'; }
+        if (desc) desc.textContent = 'Active. Quiet hours engaged. Audio output muted.';
+        setExpression('peaceful', false);
+        showSubtitle('Sleep mode active. Voice audio muted and peaceful expression set.');
+      } else {
+        if (btn) { btn.textContent = 'Enable Sleep Mode'; btn.style.background = '#312e81'; btn.style.color = '#c7d2fe'; }
+        if (desc) desc.textContent = 'Inactive. Normal voice volume.';
+        setExpression('smile', false);
+        speak('Sleep mode disabled. Standard voice output restored.', true);
+      }
+    });
+
+    // -------------------------------------------------------------
+    // RENDER & CINEMATIC ANIMATION LOOP
+    // -------------------------------------------------------------
+    const clock = new THREE.Clock();
+    const camDesiredPos = new THREE.Vector3(0.18, 1.25, 2.25);
+    const camLookAt = new THREE.Vector3(0.28, 1.15, 0.0);
+    let lastMonitorUpdate = -1;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      animClock += dt;
+
+      // 1. Path Kinematics & Cinematic Tour Following (planar XZ distance)
+      if (charState === 'walking' && currentWaypoints.length > 0 && currentWpIdx < currentWaypoints.length) {
+        if (animClock >= pauseUntilTime) {
+          const targetWp = currentWaypoints[currentWpIdx];
+          const dxWp = targetWp.pos.x - charPos.x;
+          const dzWp = targetWp.pos.z - charPos.z;
+          const dist = Math.hypot(dxWp, dzWp);
+
+          if (dist < 0.22) {
+            // Reached waypoint
+            if (targetWp.pause && targetWp.pause > 0) {
+              pauseUntilTime = animClock + targetWp.pause;
+              if (targetWp.expr) setExpression(targetWp.expr, false);
+              if (targetWp.speech) speak(targetWp.speech);
+            }
+            if (targetWp.camMode) activeCamMode = targetWp.camMode;
+
+            currentWpIdx++;
+            if (currentWpIdx >= currentWaypoints.length) {
+              charState = 'idle';
+              currentWaypoints = [];
+              targetHeading = 0; // Turn to face user
+              setExpression('smile', false);
+              if (isCinematicTour) {
+                isCinematicTour = false;
+                speak('Cinematic tour complete! All virtual room systems and mobile AI agents are running perfectly.');
+              }
+            }
+          } else {
+            const dirX = dxWp / dist;
+            const dirZ = dzWp / dist;
+            targetHeading = Math.atan2(dirX, dirZ);
+            const step = Math.min(1.95 * dt, dist);
+            charPos.x += dirX * step;
+            charPos.z += dirZ * step;
+          }
+        }
+      }
+
+      // Smoothly step Vyshu onto or off the circular marble dais
+      const targetFloorY = getFloorHeight(charPos.x, charPos.z);
+      charPos.y = THREE.MathUtils.damp(charPos.y, targetFloorY, 10, dt);
+      charGroup.position.copy(charPos);
+
+      // Smooth heading turn
+      let diff = targetHeading - charHeading;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      const maxTurn = 6.0 * dt;
+      if (Math.abs(diff) <= maxTurn) charHeading = targetHeading;
+      else charHeading += Math.sign(diff) * maxTurn;
+      charGroup.rotation.y = charHeading;
+
+      // Subtle walking bounce / shoulder roll
+      if (charState === 'walking') {
+        avatarMesh.position.y = 0.85 + Math.abs(Math.sin(animClock * 8.0)) * 0.024;
+        avatarMesh.rotation.z = Math.sin(animClock * 4.0) * 0.018;
+        shadow.scale.setScalar(1 - Math.sin(animClock * 8.0) * 0.07);
+      } else {
+        avatarMesh.position.y = 0.85 + Math.sin(animClock * 1.8) * 0.005;
+        avatarMesh.rotation.z = 0;
+        shadow.scale.setScalar(1);
+        floorRing.scale.setScalar(1 + Math.sin(animClock * 1.5) * 0.03);
+      }
+
+      // Orient avatar plane towards camera on Y-axis
+      const dx = camera.position.x - charPos.x;
+      const dz = camera.position.z - charPos.z;
+      const angleToCam = Math.atan2(dx, dz);
+      avatarMesh.rotation.y = angleToCam - charHeading;
+
+      // Update spot light position
+      charSpotLight.position.set(charPos.x, charPos.y + 2.4, charPos.z + 0.6);
+
+      // 2. Update Dynamic Facial Canvas
+      updateFaceCanvas(animClock);
+
+      // 3. Cinematic Camera Choreography Across Room Lobby
+      const lookTarget = new THREE.Vector3();
+
+      if (activeCamMode === 'deck') {
+        // Authentic Android Launcher framing: Vyshu framed in the open showcase area
+        // exactly mirroring the anime character composition in Screenshot_20261106_003607.jpg
+        camDesiredPos.set(0.18, 1.25, 2.25);
+        lookTarget.set(0.28, 1.15, 0.0);
+      } else if (activeCamMode === 'hero') {
+        // Low-Angle Character Showcase Cam looking up at Vyshu on her marble dais
+        camDesiredPos.set(charPos.x + 0.65, charPos.y + 0.72, charPos.z + 2.3);
+        lookTarget.set(charPos.x, charPos.y + 1.25, charPos.z);
+      } else if (activeCamMode === 'face') {
+        // Close-up Face Portrait Cam for Expressions & Lip Sync
+        camDesiredPos.set(charPos.x, charPos.y + 1.48, charPos.z + 1.2);
+        lookTarget.set(charPos.x, charPos.y + 1.48, charPos.z);
+      } else if (activeCamMode === 'track') {
+        // Smooth side dolly tracking shot
+        camDesiredPos.set(charPos.x + 1.8, charPos.y + 1.35, charPos.z + 2.0);
+        lookTarget.set(charPos.x, charPos.y + 1.10, charPos.z);
+      } else if (activeCamMode === 'workstation') {
+        // OLED Workstation telemetry console angle
+        camDesiredPos.set(-1.6, 1.45, -1.0);
+        lookTarget.set(-3.4, 1.25, -2.2);
+      } else if (activeCamMode === 'window') {
+        // Looking out at the breathtaking twilight skyline vista
+        camDesiredPos.set(0.0, 1.45, -1.6);
+        lookTarget.set(0.0, 2.5, -5.5);
+      } else if (activeCamMode === 'lounge') {
+        // Cozy designer lounge & cyber bonsai angle
+        camDesiredPos.set(1.8, 1.45, -0.9);
+        lookTarget.set(3.4, 1.15, -2.2);
+      }
+
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, camDesiredPos.x, 3.8, dt);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, camDesiredPos.y, 3.8, dt);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, camDesiredPos.z, 3.8, dt);
+
+      camLookAt.x = THREE.MathUtils.damp(camLookAt.x, lookTarget.x, 5.5, dt);
+      camLookAt.y = THREE.MathUtils.damp(camLookAt.y, lookTarget.y, 5.5, dt);
+      camLookAt.z = THREE.MathUtils.damp(camLookAt.z, lookTarget.z, 5.5, dt);
+
+      camera.lookAt(camLookAt);
+
+      // 4. Animate room lobby elements
+      if (typeof daisMandala !== 'undefined') {
+        daisMandala.rotation.z += dt * 0.12;
+      }
+      if (typeof bonsaiGroup !== 'undefined') {
+        bonsaiGroup.rotation.y += dt * 0.35;
+      }
+      if (typeof updateWorkstationDisplay === 'function' && animClock - lastMonitorUpdate >= 0.066) {
+        lastMonitorUpdate = animClock;
+        updateWorkstationDisplay(animClock);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

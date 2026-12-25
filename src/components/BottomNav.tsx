@@ -35,7 +35,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, o
         >
           <div className="relative">
             <Eye className="w-5 h-5 mb-1 text-purple-400" />
-            <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-cyan-400" />
           </div>
           <span className="text-[10px] tracking-wide">3D Room</span>
         </button>
